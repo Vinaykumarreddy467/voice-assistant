@@ -50,7 +50,7 @@ def keysym_for(char: str) -> int | None:
 
 
 class PortalKeyboard:
-    def __init__(self, key_delay: float = 0.004, timeout: float = 120.0):
+    def __init__(self, key_delay: float = 0.001, timeout: float = 120.0):
         from gi.repository import Gio, GLib
 
         self._GLib = GLib

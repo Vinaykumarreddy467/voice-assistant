@@ -27,8 +27,8 @@ CPU. Reproduce with `voice bench`.</sub>
 - **Voice commands**: "new line", "new paragraph", "scratch that", "stop dictation".
 - **Optional AI cleanup** with a local [Ollama](https://ollama.com) model:
   punctuation, casing and filler words fixed, still fully offline.
-- **Personal vocabulary** so names and jargon are spelled right (Whisper
-  engine only for now).
+- **Personal vocabulary** so names and jargon are spelled right
+  ("lang graph" → LangGraph, "Olama" → Ollama), with any engine.
 - **Noise-robust**: hum/DC filtering, mic warm-up skip, and filtering of
   Whisper's typical hallucinations ("Thank you.", looping output, …).
 - **Private by design**: no account, no cloud, no telemetry; transcripts are
@@ -132,8 +132,10 @@ Common tweaks:
 [vad]
 end_silence_secs = 1.0   # wait longer before ending a sentence (default 0.7)
 
-[whisper]
-vocabulary = ["LangGraph", "CrewAI"]   # with [asr] engine = "whisper"
+[asr]
+# Spelled exactly like this. "lang graph", "M C P", "Olama" are fixed automatically;
+# add what the engine actually hears after a colon for other mis-hearings.
+vocabulary = ["LangGraph: land graph", "CrewAI: crew a", "MCP", "Ollama"]
 
 [hotkey]
 push_to_talk = "KEY_RIGHTCTRL"         # hold to dictate instead of toggling
@@ -168,6 +170,7 @@ src/voice_assistant/
 ├── audio.py        arecord capture thread, high-pass filter, ffmpeg decoding
 ├── vad.py          Silero-VAD utterance segmenter (streaming, chunk-size independent)
 ├── transcriber.py  speech engines: faster-whisper (+ hallucination filter), Parakeet
+├── vocabulary.py   personal-vocabulary spelling correction (all engines)
 ├── bench.py        `voice bench`: WER / speed / memory measurement
 ├── sinks.py        output targets: terminal, virtual keyboard, clipboard fallback
 ├── keyboard.py     uinput virtual keyboard (US layout)

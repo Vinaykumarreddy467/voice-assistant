@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Personal vocabulary now works with every engine, including Parakeet:
+  `[asr] vocabulary` corrects spacing/case variants ("lang graph" →
+  LangGraph, "M C P" → MCP) and one-word mis-hearings ("Olama" → Ollama).
+  Aliases after a colon fix mis-hearings that look like ordinary words
+  (`"LangGraph: land graph"`). `[whisper] vocabulary` still works.
+
+### Changed
+- Typing is 4× faster: the default key delay is 1 ms (was 4 ms), verified
+  exact in GTK apps and terminals. Raise `[output] key_delay_secs` if an app
+  drops characters.
+
 ## [0.5.0] - 2026-11-06
 
 ### Added

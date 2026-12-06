@@ -83,7 +83,7 @@ def key_for(char: str) -> tuple[str, bool] | None:
 
 
 class VirtualKeyboard:
-    def __init__(self, key_delay: float = 0.004, settle_secs: float = 0.5):
+    def __init__(self, key_delay: float = 0.001, settle_secs: float = 0.5):
         from evdev import UInput, ecodes
 
         self._e = ecodes

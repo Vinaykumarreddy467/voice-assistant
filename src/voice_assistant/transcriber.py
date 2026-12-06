@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any, Protocol
 
 import numpy as np
 
 from voice_assistant.config import AsrConfig, Config, VadConfig, WhisperConfig
+from voice_assistant.vocabulary import VocabularyCorrector
 
 log = logging.getLogger(__name__)
 
@@ -179,13 +181,39 @@ class ParakeetTranscriber:
         return " ".join(p for p in parts if p)
 
 
+class CorrectingTranscriber:
+    """Applies personal-vocabulary spelling to another engine's output."""
+
+    def __init__(self, inner: SpeechToText, corrector: VocabularyCorrector):
+        self.inner = inner
+        self.corrector = corrector
+        self.name = inner.name
+
+    def load(self) -> None:
+        self.inner.load()
+
+    def transcribe(self, audio: np.ndarray, prompt: str = "", vad_filter: bool = False) -> str:
+        return self.corrector.correct(self.inner.transcribe(audio, prompt, vad_filter))
+
+
+def vocabulary(config: Config) -> tuple[str, ...]:
+    """[asr] vocabulary plus the older [whisper] vocabulary, without duplicates."""
+    return tuple(dict.fromkeys(config.asr.vocabulary + config.whisper.vocabulary))
+
+
 def make_transcriber(config: Config) -> SpeechToText:
     sr = config.audio.sample_rate
+    words = vocabulary(config)
+    engine: SpeechToText
     if config.asr.engine == "parakeet":
-        return ParakeetTranscriber(config.asr, sr)
-    if config.asr.engine == "whisper":
-        return WhisperTranscriber(config.whisper, sr)
-    raise ValueError(f"unknown engine {config.asr.engine!r} (choose from {', '.join(ENGINES)})")
+        engine = ParakeetTranscriber(config.asr, sr)
+    elif config.asr.engine == "whisper":
+        # Whisper also gets the words as a prompt, which helps it hear them.
+        engine = WhisperTranscriber(replace(config.whisper, vocabulary=words), sr)
+    else:
+        raise ValueError(f"unknown engine {config.asr.engine!r} (choose from {', '.join(ENGINES)})")
+    corrector = VocabularyCorrector(words, config.asr.vocabulary_threshold)
+    return CorrectingTranscriber(engine, corrector) if corrector else engine
 
 
 # Backwards-compatible name

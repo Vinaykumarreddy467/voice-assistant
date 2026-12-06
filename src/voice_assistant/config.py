@@ -53,13 +53,18 @@ class AsrConfig:
     engine: str = "parakeet"
     parakeet_model: str = "nemo-parakeet-tdt-0.6b-v2"
     quantization: str | None = "int8"  # parakeet ONNX weights; None for full precision
+    # Names/jargon to spell exactly like this, with any engine.
+    vocabulary: tuple[str, ...] = ()
+    # How close a mis-hearing must be to be corrected (1.0 = only spacing/case
+    # variants such as "lang graph" → "LangGraph").
+    vocabulary_threshold: float = 0.85
 
 
 @dataclass(frozen=True)
 class WhisperConfig:
     model: str = "base"
     language: str = "en"  # or "auto" to detect per utterance
-    vocabulary: tuple[str, ...] = ()  # names/jargon Whisper should spell right
+    vocabulary: tuple[str, ...] = ()  # older name for [asr] vocabulary; both are used
     beam_size: int = 5
     device: str = "cpu"
     compute_type: str = "int8"
@@ -69,7 +74,9 @@ class WhisperConfig:
 @dataclass(frozen=True)
 class OutputConfig:
     transcript_dir: Path = field(default_factory=lambda: Path.home() / "Transcripts")
-    key_delay_secs: float = 0.004  # per key press/release on the virtual keyboard
+    # Pause after each key press and release. 1 ms types ~400 chars/s and was
+    # exact in GTK apps and terminals; raise it if an app drops characters.
+    key_delay_secs: float = 0.001
     # "auto": uinput if permitted, else the RemoteDesktop portal; or "uinput" / "portal"
     keyboard: str = "auto"
 
@@ -180,6 +187,8 @@ def validate(config: Config) -> Config:
         problems.append("audio.highpass_hz must be between 0 and half the sample rate")
     if config.asr.engine not in ("whisper", "parakeet"):
         problems.append('asr.engine must be "whisper" or "parakeet"')
+    if not 0.5 <= config.asr.vocabulary_threshold <= 1.0:
+        problems.append("asr.vocabulary_threshold must be between 0.5 and 1.0")
     if config.whisper.beam_size < 1:
         problems.append("whisper.beam_size must be at least 1")
     if config.output.keyboard not in ("auto", "uinput", "portal"):

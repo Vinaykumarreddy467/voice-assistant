@@ -18,11 +18,15 @@
 # engine = "parakeet"      # default; "whisper" for languages other than English
 # parakeet_model = "nemo-parakeet-tdt-0.6b-v2"
 # quantization = "int8"    # "int8" (small, fast) or "none" (full precision)
+# vocabulary = ["LangGraph: land graph", "CrewAI: crew a", "MCP", "Ollama"]
+#                          # spelled exactly like this; aliases after ":" are what
+#                          # the engine mis-hears ("lang graph", "Olama" need none)
+# vocabulary_threshold = 0.85  # 1.0 = only spacing/case variants, no fuzzy matching
 
 [whisper]
 # model = "base"           # tiny | base | small | medium | large-v3
 # language = "en"         # or "auto" to detect the language per sentence
-# vocabulary = ["LangGraph", "CrewAI", "MCP", "SurrealDB"]
+# vocabulary = []          # older name for [asr] vocabulary (also used as Whisper's prompt)
 # beam_size = 5
 # device = "cpu"           # or "cuda"
 # compute_type = "int8"
@@ -30,7 +34,7 @@
 
 [output]
 # transcript_dir = "~/Transcripts"
-# key_delay_secs = 0.004
+# key_delay_secs = 0.001   # raise (e.g. 0.004) if an app drops characters
 # keyboard = "auto"        # "uinput" (US layout, input group) or "portal" (any layout)
 
 [cleanup]
