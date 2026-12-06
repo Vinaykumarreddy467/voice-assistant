@@ -20,16 +20,30 @@ CPU. Reproduce with `voice bench`.</sub>
 - **Works on Wayland and X11**: text is typed through a virtual keyboard
   (`/dev/uinput`), or — with no special permissions and on any keyboard
   layout — through the desktop's RemoteDesktop portal.
-- **Instant hotkey**: a background service keeps Whisper loaded; press
-  <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> to start, again to stop. The
-  session is saved to `~/Transcripts`. A top-bar icon shows when it's listening.
+- **Instant hotkey**: a background service keeps the speech model loaded;
+  press <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> to start, again to stop.
+  The session is saved to `~/Transcripts`. A top-bar icon shows when it's listening.
 - **Push-to-talk**: optionally hold a key (e.g. Right Ctrl) to dictate.
 - **Voice commands**: "new line", "new paragraph", "scratch that", "stop dictation".
 - **Optional AI cleanup** with a local [Ollama](https://ollama.com) model:
   punctuation, casing and filler words fixed, still fully offline.
-- **Personal vocabulary** so names and jargon are spelled right.
-- **Noise-robust**: hum/DC filtering, mic warm-up skip and Whisper
-  hallucination filtering ("Thank you.", looping output, …).
+- **Personal vocabulary** so names and jargon are spelled right (Whisper
+  engine only for now).
+- **Noise-robust**: hum/DC filtering, mic warm-up skip, and filtering of
+  Whisper's typical hallucinations ("Thank you.", looping output, …).
+- **Private by design**: no account, no cloud, no telemetry; transcripts are
+  saved readable only by you.
+
+## Quick start
+
+1. Click into any text field — an editor, a browser, a chat box, a terminal.
+2. Press <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>. A "🎤 Listening…"
+   notification appears and the top-bar mic icon turns on.
+3. Speak naturally. Each sentence is typed in when you pause.
+4. Press <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> again (or say
+   "stop dictation") to stop. The whole session is saved to `~/Transcripts`.
+
+You can also start and stop from the top-bar icon, or with `voice toggle`.
 
 ## Requirements
 
@@ -60,8 +74,8 @@ scripts/install.sh
 ```
 
 This creates `.venv/`, installs the package in editable mode, puts `voice` and
-`voice-toggle` in `~/.local/bin` and registers the GNOME hotkey
-(`--no-shortcut` to skip). The first run downloads the Parakeet model
+`voice-toggle` in `~/.local/bin`, registers the hotkey (GNOME or KDE;
+`--no-shortcut` to skip) and starts the background service. The first run downloads the Parakeet model
 (~650 MB) to `~/.cache/huggingface`.
 
 ## Usage
@@ -80,9 +94,9 @@ This creates `.venv/`, installs the package in editable mode, puts `voice` and
 | `voice start` / `stop` / `status` / `quit` | Control the running daemon |
 | `voice setup [--remove]` | Install (or remove) the hotkey and background service |
 
-Common options: `--engine {whisper,parakeet}`, `--model {base,small.en,large-v3-turbo,…}`,
-`--device hw:0,0`,
-`--language en|hi|te|ta|…|auto`, `--config PATH`, `-v`.
+Common options: `--engine {parakeet,whisper}`, `--model {base,small.en,large-v3-turbo,…}`
+(Whisper), `--language en|hi|te|ta|…|auto` (Whisper), `--device hw:0,0`,
+`--config PATH`, `-v`.
 
 ### Languages
 
@@ -108,7 +122,22 @@ than English; `--model small` or `large-v3-turbo` are much better than
 
 Copy [`config.example.toml`](config.example.toml) to
 `~/.config/voice-assistant/config.toml`. Every key is optional; unknown keys
-are rejected so typos don't go unnoticed.
+and wrong types are rejected with a message naming the setting, so typos
+don't go unnoticed. After editing, apply it with
+`systemctl --user restart voice-assistant`.
+
+Common tweaks:
+
+```toml
+[vad]
+end_silence_secs = 1.0   # wait longer before ending a sentence (default 0.7)
+
+[whisper]
+vocabulary = ["LangGraph", "CrewAI"]   # with [asr] engine = "whisper"
+
+[hotkey]
+push_to_talk = "KEY_RIGHTCTRL"         # hold to dictate instead of toggling
+```
 
 ### Voice commands
 
@@ -171,11 +200,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
 | Symptom | Fix |
 |---|---|
 | Random words appear while silent | Input gain too high — run `voice test-mic`; lower the volume in Settings → Sound if it reports clipping |
-| Text goes to the clipboard instead of being typed | Not in the `input` group (see Requirements) |
+| Hotkey works but nothing is typed | Click into a text field first; text goes to the focused window |
+| Text goes to the clipboard instead of being typed | Neither typing backend is available: join the `input` group, or allow the portal's "remote interaction" prompt |
 | Hotkey does nothing | `voice status`; logs: `journalctl --user -u voice-assistant -n 50` |
 | No top-bar icon | Enable the "AppIndicator and KStatusNotifierItem Support" GNOME extension |
 | Characters wrong | uinput assumes a US layout — set `[output] keyboard = "portal"` |
 | GNOME shows a "remote control" icon | Expected with the portal backend while the daemon runs |
+
+## FAQ
+
+**Is this Wispr Flow?** No — it's unrelated. Wispr Flow is a commercial,
+cloud-based app. This project runs open-source models (NVIDIA Parakeet,
+OpenAI Whisper) entirely on your machine, free, with no account.
+
+**Does it need the internet?** Only once, to download the model. After that
+it works fully offline.
 
 ## License
 
